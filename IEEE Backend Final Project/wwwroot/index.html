@@ -1,0 +1,618 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IEEE Portal - Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body {
+            background: #f4f6f9;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .navbar {
+            background: #00457C !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+            .card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            }
+
+        .btn-primary {
+            background-color: #00457C;
+            border: none;
+        }
+
+            .btn-primary:hover {
+                background-color: #002d52;
+            }
+
+        .notification-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px;
+            transition: background 0.2s;
+        }
+
+            .notification-item:hover {
+                background: #f8f9fa;
+            }
+
+            .notification-item.unread-bg {
+                background: rgba(230, 240, 250, 0.8);
+            }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4 d-none" id="mainNavbar">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#">IEEE Student Branch</a>
+            <div class="d-flex align-items-center gap-3">
+                <div class="dropdown">
+                    <button class="btn btn-link text-white position-relative p-1" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false" onclick="loadNotifications()">
+                        <span class="fs-4">🔔</span>
+                        <span id="notifCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg" style="width:320px;max-height:400px;overflow-y:auto;">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                            <h6 class="fw-bold m-0 text-dark">الإشعارات الأخيرة</h6>
+                            <button class="btn btn-sm btn-link text-success p-0 text-decoration-none"
+                                    style="font-size:12px;" onclick="markAllNotificationsAsRead()">
+                                تحديد الكل كمقروء
+                            </button>
+                        </div>
+                        <div id="notificationsContainer">
+                            <p class="text-muted text-center py-3 my-0">جاري تحميل الإشعارات...</p>
+                        </div>
+                    </div>
+                </div>
+                <span class="navbar-text text-white fw-medium" id="userBadge"></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Login Section -->
+        <div id="loginSection" class="row justify-content-center mt-5">
+            <div class="col-md-4">
+                <div class="card p-4 text-center">
+                    <h3 class="fw-bold mb-4" style="color:#00457C;">تسجيل الدخول</h3>
+                    <div class="mb-3 text-start">
+                        <label class="form-label">البريد الإلكتروني</label>
+                        <input type="email" id="email" class="form-control" value="Zsc@mail.com">
+                    </div>
+                    <div class="mb-3 text-start">
+                        <label class="form-label">كلمة المرور</label>
+                        <input type="password" id="password" class="form-control" placeholder="******">
+                    </div>
+                    <button onclick="handleLogin()" id="loginBtn" class="btn btn-primary w-100">
+                        <span id="loginSpinner" class="spinner-border spinner-border-sm d-none"></span> دخول
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboardSection" class="row d-none">
+            <!-- Admin: Add Event -->
+            <div class="col-12 d-none mb-4" id="adminAddEventArea">
+                <div class="card p-4 bg-white border-start border-primary border-4">
+                    <h4 class="fw-bold text-primary mb-3">➕ إضافة إيفنت جديد للسيستم</h4>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <input type="text" id="eventTitle" class="form-control" placeholder="عنوان الإيفنت">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" id="eventDesc" class="form-control" placeholder="وصف قصير">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="text" id="eventLocation" class="form-control" placeholder="المكان (📍)">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="date" id="eventDate" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <button onclick="createNewEvent()" class="btn btn-success w-100">حفظ الإيفنت 💾</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Events List -->
+            <div class="col-12 mt-2">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="fw-bold text-secondary">📅 الإيفنتات والمؤتمرات الحالية</h3>
+                    <button onclick="handleLogout()" class="btn btn-outline-danger btn-sm">تسجيل خروج</button>
+                </div>
+                <div id="eventsLoader" class="text-center my-4 d-none">
+                    <div class="spinner-border text-primary"></div>
+                </div>
+                <div id="eventsContainer" class="row"></div>
+            </div>
+
+            <!-- Admin: Users Table -->
+            <div class="col-12 d-none mt-5 mb-5" id="adminUsersTableArea">
+                <div class="card p-4">
+                    <h4 class="fw-bold text-dark mb-3">👥 قائمة المستخدمين المسجلين في النظام (Admin Only)</h4>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover align-middle text-start">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>الاسم بالكامل</th>
+                                    <th>البريد الإلكتروني</th>
+                                    <th>الجامعة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sessions Modal -->
+    <div class="modal fade" id="sessionsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content" style="border-radius:15px;">
+                <div class="modal-header text-white" style="background:#00457C;border-top-left-radius:14px;border-top-right-radius:14px;">
+                    <h5 class="modal-title fw-bold">📊 جدول الـ Sessions المتوفرة</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="sessionsLoader" class="text-center my-3 d-none">
+                        <div class="spinner-border text-primary"></div>
+                    </div>
+                    <div id="sessionsContent" class="row g-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ============================================================
+        // ⚙️ CONFIG
+        // غيّر الـ URL ده لو الباك اند شغال على بورت تاني
+        // لو شغّال بدون HTTPS استخدم http://localhost:PORT
+        // ============================================================
+        const API_URL = "https://localhost:44362";
+
+        // ============================================================
+        // Helper: authHeaders - بيضيف الـ Token في كل request
+        // ============================================================
+        function authHeaders() {
+            const token = localStorage.getItem('token');
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            };
+        }
+
+        // ============================================================
+        // Helper: apiCall - بيتعامل مع fetch بشكل موحد
+        // ============================================================
+        async function apiCall(endpoint, options = {}) {
+            const url = `${API_URL}${endpoint}`;
+            const defaultOptions = {
+                headers: authHeaders(),
+                // مهم جداً لـ ASP.NET Core على localhost
+                // mode: 'cors' هو الديفولت بس بنحطه صريح
+                mode: 'cors',
+                credentials: 'include'
+            };
+            const mergedOptions = { ...defaultOptions, ...options };
+            if (options.headers) {
+                mergedOptions.headers = { ...defaultOptions.headers, ...options.headers };
+            }
+            return await fetch(url, mergedOptions);
+        }
+
+        // ============================================================
+        // 1. تسجيل الدخول
+        // ============================================================
+        async function handleLogin() {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const spinner = document.getElementById('loginSpinner');
+            const btn = document.getElementById('loginBtn');
+
+            if (!email || !password) {
+                Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'من فضلك أدخل الإيميل وكلمة المرور' });
+                return;
+            }
+
+            spinner.classList.remove('d-none');
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/Account/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    // ✅ FIX: credentials include عشان الـ cookies تشتغل
+                    credentials: 'include',
+                    mode: 'cors',
+                    body: JSON.stringify({ email, password })
+                });
+
+                // ✅ FIX: بنقرأ الـ body مرة واحدة بس
+                const text = await response.text();
+                let data = {};
+                try { data = JSON.parse(text); } catch { /* مش JSON */ }
+
+                if (response.ok) {
+                    // ✅ FIX: بندعم كل أشكال الـ response (camelCase & PascalCase)
+                    const token = data.token || data.Token || data.accessToken || data.AccessToken || '';
+                    const role = data.role || data.Role || '';
+                    const name = data.name || data.Name || data.fullName || data.FullName || email;
+                    const isAdmin = role === "Admin";
+
+                    if (!token) {
+                        Swal.fire({ icon: 'error', title: 'خطأ', text: 'مفيش Token في الـ Response!' });
+                        return;
+                    }
+
+                    localStorage.setItem('token', token);
+                    localStorage.setItem('isAdmin', isAdmin ? "true" : "false");
+                    localStorage.setItem('userName', name);
+                    // استخراج الـ userId من الـ JWT Token نفسه
+                    try {
+                        const tokenPayload = JSON.parse(atob((data.token || data.Token).split('.')[1]));
+                        const userId = tokenPayload.jti || tokenPayload.sub || tokenPayload.nameid ||
+                            tokenPayload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || '';
+                        localStorage.setItem('userId', userId);
+                    } catch (e) { localStorage.setItem('userId', ''); }
+
+                    await Swal.fire({ icon: 'success', title: 'أهلاً بك! 👋', text: `مرحباً ${name}`, timer: 1500, showConfirmButton: false });
+
+                    showDashboard(isAdmin, name);
+                    loadEvents();
+                    if (isAdmin) {
+                        loadUsers();
+                        document.getElementById('adminAddEventArea').classList.remove('d-none');
+                        document.getElementById('adminUsersTableArea').classList.remove('d-none');
+                    }
+
+                } else {
+                    // ✅ FIX: بنعرض الـ error الجاي من السيرفر
+                    const errMsg = data.message || data.Message || data.title || data.Title
+                        || data.errors || `HTTP ${response.status}: ${response.statusText}`;
+                    Swal.fire({ icon: 'error', title: 'فشل تسجيل الدخول', text: typeof errMsg === 'object' ? JSON.stringify(errMsg) : errMsg });
+                }
+
+            } catch (err) {
+                // ✅ FIX: رسالة خطأ واضحة للمطور
+                console.error('Login Error:', err);
+
+                let errText = err.message || 'خطأ غير معروف';
+
+                if (errText.includes('Failed to fetch') || errText.includes('NetworkError')) {
+                    errText = `❌ مش قادر يوصل للـ API على: ${API_URL}\n\nتأكد من:\n1. الباك اند شغال\n2. الـ CORS مضبوط على ASP.NET\n3. الـ URL صح في API_URL`;
+                }
+
+                Swal.fire({ icon: 'error', title: 'خطأ في الاتصال', text: errText });
+            } finally {
+                spinner.classList.add('d-none');
+                btn.disabled = false;
+            }
+        }
+
+        // ============================================================
+        // 2. عرض الـ Dashboard
+        // ============================================================
+        function showDashboard(isAdmin, name) {
+            document.getElementById('loginSection').classList.add('d-none');
+            document.getElementById('dashboardSection').classList.remove('d-none');
+            document.getElementById('mainNavbar').classList.remove('d-none');
+            document.getElementById('userBadge').textContent = `👤 ${name}${isAdmin ? ' (Admin)' : ''}`;
+        }
+
+        // ============================================================
+        // 3. تحميل الإيفنتات
+        // ============================================================
+        async function loadEvents() {
+            const loader = document.getElementById('eventsLoader');
+            const container = document.getElementById('eventsContainer');
+
+            loader.classList.remove('d-none');
+            container.innerHTML = '';
+
+            try {
+                const response = await apiCall('/api/Events');
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const events = await response.json();
+
+                if (!events || events.length === 0) {
+                    container.innerHTML = '<p class="text-muted text-center col-12">لا توجد إيفنتات حالياً</p>';
+                    return;
+                }
+
+                events.forEach(ev => {
+                    // ✅ FIX: بندعم كل أسماء الـ fields المحتملة
+                    const id = ev.id || ev.Id || ev.eventId || ev.EventId || '';
+                    const title = ev.title || ev.Title || ev.name || ev.Name || 'بدون عنوان';
+                    const desc = ev.description || ev.Description || ev.desc || ev.Desc || '';
+                    const location = ev.location || ev.Location || ev.place || ev.Place || '';
+                    const date = ev.date || ev.Date || ev.eventDate || ev.EventDate || '';
+                    const dateStr = date ? new Date(date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+
+                    container.innerHTML += `
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 h-100">
+                                <h5 class="fw-bold text-primary">${title}</h5>
+                                <p class="text-muted small mb-1">${desc}</p>
+                                ${location ? `<p class="mb-1">📍 ${location}</p>` : ''}
+                                ${dateStr ? `<p class="mb-2 text-secondary small">📅 ${dateStr}</p>` : ''}
+                                <button class="btn btn-primary btn-sm mt-auto" onclick="openSessions('${id}', '${title}')">
+                                    عرض الـ Sessions
+                                </button>
+                            </div>
+                        </div>`;
+                });
+
+            } catch (err) {
+                console.error('Load Events Error:', err);
+                container.innerHTML = `<p class="text-danger col-12">❌ فشل تحميل الإيفنتات: ${err.message}</p>`;
+            } finally {
+                loader.classList.add('d-none');
+            }
+        }
+
+        // ============================================================
+        // 4. فتح الـ Sessions Modal
+        // ============================================================
+        async function openSessions(eventId, eventTitle) {
+            document.getElementById('sessionsModalLabel') && (document.getElementById('sessionsModalLabel').textContent = `📊 Sessions - ${eventTitle}`);
+            document.getElementById('sessionsContent').innerHTML = '';
+            document.getElementById('sessionsLoader').classList.remove('d-none');
+
+            const modal = new bootstrap.Modal(document.getElementById('sessionsModal'));
+            modal.show();
+
+            try {
+                // ✅ FIX: الـ API مش عنده endpoint بالـ eventId
+                // بنجيب كل الـ sessions ونفلتر بالـ eventId على الـ frontend
+                const response = await apiCall(`/api/Sessions`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                let sessions = await response.json();
+
+                // ✅ فلترة الـ sessions الخاصة بالإيفنت ده بس
+                if (eventId && sessions && sessions.length > 0) {
+                    const filtered = sessions.filter(s =>
+                        String(s.eventId || s.EventId || s.event_id || '') === String(eventId)
+                    );
+                    // لو الفلتر نجح استخدمه، لو مرجعش حاجة يعني الـ field اسمه تاني — اعرض الكل
+                    sessions = filtered.length > 0 ? filtered : sessions;
+                }
+
+                const container = document.getElementById('sessionsContent');
+                document.getElementById('sessionsLoader').classList.add('d-none');
+
+                if (!sessions || sessions.length === 0) {
+                    container.innerHTML = '<p class="text-muted text-center col-12">لا توجد sessions لهذا الإيفنت</p>';
+                    return;
+                }
+
+                sessions.forEach(s => {
+                    const sTitle = s.title || s.Title || s.name || s.Name || 'Session';
+                    const sDesc = s.description || s.Description || '';
+                    const sSpeaker = s.speaker || s.Speaker || s.presenter || s.Presenter || '';
+                    const sTime = s.time || s.Time || s.startTime || s.StartTime || '';
+                    const sId = s.id || s.Id || '';
+
+                    container.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="card p-3 h-100">
+                                <h6 class="fw-bold">${sTitle}</h6>
+                                ${sDesc ? `<p class="text-muted small">${sDesc}</p>` : ''}
+                                ${sSpeaker ? `<p class="mb-1">🎤 ${sSpeaker}</p>` : ''}
+                                ${sTime ? `<p class="mb-2 small text-secondary">🕐 ${sTime}</p>` : ''}
+                                <button class="btn btn-outline-primary btn-sm mt-auto" onclick="registerSession('${sId}')">
+                                    تسجيل في الـ Session ✅
+                                </button>
+                            </div>
+                        </div>`;
+                });
+
+            } catch (err) {
+                console.error('Load Sessions Error:', err);
+                document.getElementById('sessionsLoader').classList.add('d-none');
+                document.getElementById('sessionsContent').innerHTML = `<p class="text-danger col-12">❌ فشل تحميل الـ Sessions: ${err.message}</p>`;
+            }
+        }
+
+        // ============================================================
+        // 5. تسجيل في Session
+        // ============================================================
+        async function registerSession(sessionId) {
+            try {
+                const response = await apiCall('/api/Registrations/register', {
+                    method: 'POST',
+                    // ✅ userId بياخده الباك اند من الـ Token تلقائياً
+                    body: JSON.stringify({ sessionId: sessionId })
+                });
+
+                if (response.ok) {
+                    Swal.fire({ icon: 'success', title: '✅ تم التسجيل!', timer: 1500, showConfirmButton: false });
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    const msg = data.message || data.Message || `HTTP ${response.status}`;
+                    Swal.fire({ icon: 'error', title: 'فشل التسجيل', text: msg });
+                }
+            } catch (err) {
+                console.error('Register Session Error:', err);
+                Swal.fire({ icon: 'error', title: 'خطأ في الاتصال', text: err.message });
+            }
+        }
+
+        // ============================================================
+        // 6. إنشاء إيفنت جديد (Admin)
+        // ============================================================
+        async function createNewEvent() {
+            const title = document.getElementById('eventTitle').value.trim();
+            const desc = document.getElementById('eventDesc').value.trim();
+            const location = document.getElementById('eventLocation').value.trim();
+            const date = document.getElementById('eventDate').value;
+
+            if (!title || !date) {
+                Swal.fire({ icon: 'warning', text: 'العنوان والتاريخ مطلوبين' });
+                return;
+            }
+
+            try {
+                const response = await apiCall('/api/Events', {
+                    method: 'POST',
+                    body: JSON.stringify({ title, description: desc, location, date })
+                });
+
+                if (response.ok) {
+                    Swal.fire({ icon: 'success', title: 'تم إضافة الإيفنت ✅', timer: 1500, showConfirmButton: false });
+                    // تنضيف الـ inputs
+                    ['eventTitle', 'eventDesc', 'eventLocation', 'eventDate'].forEach(id => document.getElementById(id).value = '');
+                    loadEvents();
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    Swal.fire({ icon: 'error', title: 'فشل إضافة الإيفنت', text: data.message || data.Message || `HTTP ${response.status}` });
+                }
+            } catch (err) {
+                console.error('Create Event Error:', err);
+                Swal.fire({ icon: 'error', title: 'خطأ في الاتصال', text: err.message });
+            }
+        }
+
+        // ============================================================
+        // 7. تحميل المستخدمين (Admin)
+        // ============================================================
+        async function loadUsers() {
+            try {
+                const response = await apiCall('/api/Account/users');
+                if (!response.ok) return;
+
+                const users = await response.json();
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = '';
+
+                users.forEach(u => {
+                    const name = u.fullName || u.FullName || u.name || u.Name || '-';
+                    const email = u.email || u.Email || '-';
+                    const uni = u.university || u.University || u.college || u.College || '-';
+                    tbody.innerHTML += `<tr><td>${name}</td><td>${email}</td><td>${uni}</td></tr>`;
+                });
+
+            } catch (err) {
+                console.error('Load Users Error:', err);
+            }
+        }
+
+        // ============================================================
+        // 8. الإشعارات
+        // ============================================================
+        async function loadNotifications() {
+            const container = document.getElementById('notificationsContainer');
+            container.innerHTML = '<p class="text-muted text-center py-3 my-0">جاري التحميل...</p>';
+
+            try {
+                const response = await apiCall('/api/Notifications');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const notifs = await response.json();
+                const badge = document.getElementById('notifCount');
+
+                if (!notifs || notifs.length === 0) {
+                    container.innerHTML = '<p class="text-muted text-center py-3 my-0">لا توجد إشعارات</p>';
+                    badge.classList.add('d-none');
+                    return;
+                }
+
+                const unread = notifs.filter(n => !(n.isRead || n.IsRead));
+                badge.textContent = unread.length;
+                unread.length > 0 ? badge.classList.remove('d-none') : badge.classList.add('d-none');
+
+                container.innerHTML = notifs.map(n => {
+                    const msg = n.message || n.Message || n.text || n.Text || '';
+                    const isRead = n.isRead || n.IsRead || false;
+                    const nId = n.id || n.Id || '';
+                    return `
+                        <div class="notification-item ${isRead ? '' : 'unread-bg'}" onclick="markNotifRead('${nId}', this)">
+                            <p class="mb-0 small">${msg}</p>
+                        </div>`;
+                }).join('');
+
+            } catch (err) {
+                console.error('Notifications Error:', err);
+                container.innerHTML = `<p class="text-danger text-center py-2 my-0 small">❌ ${err.message}</p>`;
+            }
+        }
+
+        async function markNotifRead(notifId, el) {
+            if (!notifId) return;
+            try {
+                await apiCall(`/api/Notifications/markRead/${notifId}`, { method: 'PUT' });
+                el.classList.remove('unread-bg');
+            } catch { }
+        }
+
+        async function markAllNotificationsAsRead() {
+            try {
+                await apiCall('/api/Notifications/markAllRead', { method: 'PUT' });
+                document.querySelectorAll('.notification-item.unread-bg').forEach(el => el.classList.remove('unread-bg'));
+                document.getElementById('notifCount').classList.add('d-none');
+            } catch (err) {
+                console.error('Mark All Read Error:', err);
+            }
+        }
+
+        // ============================================================
+        // 9. تسجيل الخروج
+        // ============================================================
+        function handleLogout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('isAdmin');
+            localStorage.removeItem('userName');
+
+            document.getElementById('dashboardSection').classList.add('d-none');
+            document.getElementById('mainNavbar').classList.add('d-none');
+            document.getElementById('loginSection').classList.remove('d-none');
+            document.getElementById('adminAddEventArea').classList.add('d-none');
+            document.getElementById('adminUsersTableArea').classList.add('d-none');
+            document.getElementById('eventsContainer').innerHTML = '';
+        }
+
+        // ============================================================
+        // 10. Auto-login لو في Token محفوظ
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const isAdmin = localStorage.getItem('isAdmin') === "true";
+            const name = localStorage.getItem('userName') || 'المستخدم';
+
+            if (token) {
+                showDashboard(isAdmin, name);
+                loadEvents();
+                if (isAdmin) {
+                    loadUsers();
+                    document.getElementById('adminAddEventArea').classList.remove('d-none');
+                    document.getElementById('adminUsersTableArea').classList.remove('d-none');
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

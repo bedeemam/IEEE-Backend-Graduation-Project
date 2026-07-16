@@ -1,0 +1,6 @@
+@IEEE_Backend_Final_Project_HostAddress = http://localhost:5062
+
+GET {{IEEE_Backend_Final_Project_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
